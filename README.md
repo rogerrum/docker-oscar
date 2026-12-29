@@ -11,11 +11,16 @@
 
 A Docker image for **[OSCAR](https://www.sleepfiles.com/OSCAR/)** to run inside Docker container and access it remotely using web browser.
 
+The image is based on [LinuxServer.io's Selkies baseimage](https://docs.linuxserver.io/images/docker-baseimage-selkies/), which streams the desktop over WebRTC instead of VNC. The container serves **HTTPS only** on port `3001` using a self-signed certificate (accept the browser warning, or terminate TLS at a reverse proxy in front of it).
+
+> **Upgrading from an older docker-oscar (OSCAR 1.7.1 / VNC)?** This is a breaking change: the data folder, access port and protocol all changed, and OSCAR itself needs to run a one-time data migration. See **[MIGRATION.md](MIGRATION.md)** before you upgrade an existing container if you want to keep your CPAP history.
 
 Repository name in Docker Hub: **[rogerrum/docker-oscar](https://hub.docker.com/r/rogerrum/docker-oscar/)**  
 Repository name in ghcr.io: **[ghcr.io/rogerrum/docker-oscar](https://ghcr.io/rogerrum/docker-oscar)**
 
 Published via **automated build** mechanism  
+
+See **[CHANGELOG.md](CHANGELOG.md)** for release history.
 
 ![img.png](https://raw.githubusercontent.com/rogerrum/docker-oscar/main/.github/demo-img.png)
 
@@ -26,12 +31,22 @@ To simply do a quick and dirty run of the Oscar container:
 docker run \
     -d --rm \
     --name oscar \
+    --shm-size=1gb \
     -v=${pwd}/oscar-data:/config/Documents/OSCAR_Data \
+    -v=${pwd}/oscar-data-20:/config/Documents/OSCAR20_Data \
     -v=${pwd}/SDCARD:/config/SDCARD \
     --publish=3000:3000 \
+    --publish=3001:3001 \
      rogerrum/docker-oscar
   
 ```
+Then open **https://localhost:3001** in your browser (accepting the self-signed certificate warning).
+
+> The `oscar-data:/config/Documents/OSCAR_Data` line mounts your old OSCAR 1.x
+> data folder (if you have one) so you can import it from inside OSCAR 2 --
+> see [MIGRATION.md](MIGRATION.md). **Remove that line if you don't have any
+> existing v1 data.**
+
 To stop the container simply run:
 ```
 $ docker stop oscar
@@ -55,8 +70,11 @@ services:
     restart: unless-stopped
     ports:
       - 3000:3000
+      - 3001:3001
+    shm_size: "1gb"
     volumes:
-      - ./oscar-data:/config/Documents/OSCAR_Data:rw
+      - ./oscar-data:/config/Documents/OSCAR_Data:rw  # remove if you don't have v1 data
+      - ./oscar-data-20:/config/Documents/OSCAR20_Data:rw
       - ./SDCARD:/config/SDCARD:rw
     environment:
       TZ: "America/Chicago"
@@ -66,6 +84,53 @@ To start the container run:
 ```
 $ docker-compose up -d
 ```
+
+## Ports and avoiding the self-signed certificate warning
+
+The container exposes two ports, both serving the same OSCAR desktop:
+
+| Port | Protocol | Intended use |
+|------|----------|--------------|
+| `3000` | HTTP | For a reverse proxy to connect to -- let the proxy terminate real TLS and forward plain HTTP here |
+| `3001` | HTTPS (self-signed) | For direct browser access with no proxy in front |
+
+Browsers require a secure context (HTTPS, or `localhost`) for the WebRTC/WebCodecs streaming to work, so if you connect directly without a reverse proxy you'll always hit **3001** and see a self-signed certificate warning the first time. There are two ways to get rid of that warning:
+
+### Option A -- put a reverse proxy in front (recommended for anything beyond localhost)
+
+Point a reverse proxy (e.g. [SWAG](https://github.com/linuxserver/docker-swag), Traefik, Caddy, or plain Nginx) at the container's **port `3000`** (not 3001) and let the proxy handle real TLS, e.g. via Let's Encrypt. Your browser then only ever talks to the proxy over a trusted certificate.
+
+Key requirements (see [LinuxServer's reverse proxy guide](https://docs.linuxserver.io/selkies/user-guide/reverse-proxy/) for full detail):
+- Proxy the whole container as a single location -- don't split up paths, Selkies routes everything itself.
+- Pass WebSocket upgrade headers through (`Upgrade` / `Connection: upgrade`) -- the desktop stream rides over a WebSocket.
+- Use long read/send timeouts (an hour is recommended) -- sessions are long-lived.
+- Disable response/request buffering (`proxy_buffering off`, `proxy_request_buffering off`).
+
+Minimal Nginx example:
+```nginx
+server {
+    listen 443 ssl;
+    server_name oscar.example.org;
+
+    # your ssl_certificate / ssl_certificate_key here
+
+    location / {
+        proxy_pass http://<docker-host>:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        proxy_buffering off;
+        proxy_request_buffering off;
+    }
+}
+```
+
+### Option B -- bring your own certificate, no proxy needed
+
+The self-signed certificate is generated on first start at `/config/ssl/cert.pem` and `/config/ssl/cert.key` inside the container -- i.e. under whatever host path you mount to `/config`. Drop your own certificate and key in their place (same filenames) and Selkies picks them up automatically within about 30 seconds, no container restart required.
 
 ## Automatic configuration for downloading SD card data using ezSahre (Optional) 
 
@@ -114,8 +179,11 @@ services:
     restart: unless-stopped
     ports:
       - 3000:3000
+      - 3001:3001
+    shm_size: "1gb"
     volumes:
-      - ./oscar-data:/config/Documents/OSCAR_Data:rw
+      - ./oscar-data:/config/Documents/OSCAR_Data:rw  # remove if you don't have v1 data
+      - ./oscar-data-20:/config/Documents/OSCAR20_Data:rw
       - ./SDCARD:/config/SDCARD:rw
     environment:
       TZ: "America/Chicago"
@@ -162,7 +230,7 @@ is incredibly un-motivational, and incredibly disrespectful of all the work he p
 
 If you plan on reselling any derivatives of SleepyHead, I specifically request that you give due credit and
 link back, mentioning clearly in your advertising material, software installer and about screens that your
-derivative "is based on the free and open-source software SleepyHead available from http://sleepyhead.jedimark.net,
+derivative "is based on the free and open-source software SleepyHead,
 developed and copyright by Mark Watkins (C) 2011-2018."
 
 It is not enough to reference that your derivative "is based on GPL software".

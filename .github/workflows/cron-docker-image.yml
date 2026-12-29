@@ -9,6 +9,12 @@ on:
   pull_request:
     branches:
       - 'main'
+  schedule:
+    # Weekly rebuild so the image picks up the latest `ubuntu` base layer
+    # (security patches etc.) even when nothing in this repo changes --
+    # cron.Dockerfile intentionally doesn't pin an Ubuntu version/digest.
+    - cron: '0 3 * * 0'
+  workflow_dispatch: {}
 jobs:
   docker:
     runs-on: ubuntu-latest
