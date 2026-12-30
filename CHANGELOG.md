@@ -66,13 +66,13 @@ Closes #43.
 ### Fixed
 
 - OSCAR's own settings file (remembered data folder, last shutdown state)
-  was written to `/config/.config/OSCAR_Team/OSCAR 2.0.conf`, outside of
-  any of the documented data volumes. If `/config/.config` wasn't also
-  persisted, OSCAR would re-run its first-start setup wizard on every
-  container restart, even though the actual CPAP data in `OSCAR20_Data`
-  was untouched. OSCAR is now launched with `XDG_CONFIG_HOME` pointed at
-  `/config/Documents/OSCAR20_Data/.config`, so its settings live inside
-  the `OSCAR20_Data` volume you already mount -- no extra volume needed.
+  lives at `/config/.config/OSCAR_Team/OSCAR 2.0.conf`, outside the
+  `OSCAR20_Data`/`OSCAR_Data`/`SDCARD` volumes documented previously. If
+  `/config/.config` wasn't also persisted, OSCAR would re-run its
+  first-start setup wizard on every container restart, even though the
+  actual CPAP data in `OSCAR20_Data` was untouched. The base image already
+  creates and owns `/config/.config` on first run, so the README/compose
+  examples now simply mount it as a fourth volume so it survives restarts.
 
 ### Not affected
 

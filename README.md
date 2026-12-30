@@ -35,6 +35,7 @@ docker run \
     -v=${pwd}/oscar-data:/config/Documents/OSCAR_Data \
     -v=${pwd}/oscar-data-20:/config/Documents/OSCAR20_Data \
     -v=${pwd}/SDCARD:/config/SDCARD \
+    -v=${pwd}/oscar-config:/config/.config \
     --publish=3000:3000 \
     --publish=3001:3001 \
      rogerrum/docker-oscar
@@ -47,11 +48,11 @@ Then open **https://localhost:3001** in your browser (accepting the self-signed 
 > see [MIGRATION.md](MIGRATION.md). **Remove that line if you don't have any
 > existing v1 data.**
 
-> **Only mounting a subset of `/config`?** The three volumes above
-> (`OSCAR_Data`, `OSCAR20_Data`, `SDCARD`) are all you need. OSCAR's own
-> settings (remembered data folder, last shutdown state, etc.) are stored
-> inside `OSCAR20_Data` as well, so they persist across restarts without
-> mounting the rest of `/config`.
+> **Why mount `/config/.config`?** OSCAR's own settings (remembered data
+> folder, last shutdown state, etc.) are stored under
+> `/config/.config/OSCAR_Team`, not inside `OSCAR20_Data`. Without
+> persisting it, OSCAR re-runs its first-start setup wizard on every
+> container restart, even though your actual CPAP data is untouched.
 
 To stop the container simply run:
 ```
@@ -82,6 +83,7 @@ services:
       - ./oscar-data:/config/Documents/OSCAR_Data:rw  # remove if you don't have v1 data
       - ./oscar-data-20:/config/Documents/OSCAR20_Data:rw
       - ./SDCARD:/config/SDCARD:rw
+      - ./oscar-config:/config/.config:rw
     environment:
       TZ: "America/Chicago"
 ```
@@ -191,6 +193,7 @@ services:
       - ./oscar-data:/config/Documents/OSCAR_Data:rw  # remove if you don't have v1 data
       - ./oscar-data-20:/config/Documents/OSCAR20_Data:rw
       - ./SDCARD:/config/SDCARD:rw
+      - ./oscar-config:/config/.config:rw
     environment:
       TZ: "America/Chicago"
       CRON_HOUR: 11
