@@ -47,6 +47,12 @@ Then open **https://localhost:3001** in your browser (accepting the self-signed 
 > see [MIGRATION.md](MIGRATION.md). **Remove that line if you don't have any
 > existing v1 data.**
 
+> **Only mounting a subset of `/config`?** The three volumes above
+> (`OSCAR_Data`, `OSCAR20_Data`, `SDCARD`) are all you need. OSCAR's own
+> settings (remembered data folder, last shutdown state, etc.) are stored
+> inside `OSCAR20_Data` as well, so they persist across restarts without
+> mounting the rest of `/config`.
+
 To stop the container simply run:
 ```
 $ docker stop oscar

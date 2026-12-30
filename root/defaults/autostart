@@ -1,3 +1,8 @@
 #!/bin/bash
 
+# Keep OSCAR's own Qt settings (remembered data folder, last shutdown state,
+# etc.) inside the already-persisted Data folder instead of the default
+# $HOME/.config, so they survive container restarts without an extra volume.
+export XDG_CONFIG_HOME=/config/Documents/OSCAR20_Data/.config
+
 /usr/bin/OSCAR20

@@ -63,6 +63,17 @@ Closes #43.
     data) your old `OSCAR_Data` folder alongside it. See README and
     `MIGRATION.md`.
 
+### Fixed
+
+- OSCAR's own settings file (remembered data folder, last shutdown state)
+  was written to `/config/.config/OSCAR_Team/OSCAR 2.0.conf`, outside of
+  any of the documented data volumes. If `/config/.config` wasn't also
+  persisted, OSCAR would re-run its first-start setup wizard on every
+  container restart, even though the actual CPAP data in `OSCAR20_Data`
+  was untouched. OSCAR is now launched with `XDG_CONFIG_HOME` pointed at
+  `/config/Documents/OSCAR20_Data/.config`, so its settings live inside
+  the `OSCAR20_Data` volume you already mount -- no extra volume needed.
+
 ### Not affected
 
 - `rogerrum/docker-oscar-cron` (`cron.Dockerfile`) is unchanged. It is
