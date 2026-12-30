@@ -16,7 +16,10 @@ LABEL maintainer="rogerrum"
 
 # title and default display backend (Selkies/WebRTC over Wayland)
 ENV TITLE=OSCAR \
-    PIXELFLUX_WAYLAND=true
+    PIXELFLUX_WAYLAND=true \
+    HARDEN_DESKTOP=true \
+    HARDEN_OPENBOX=true \
+    DISABLE_WINDOW_BUTTONS=true
 
 RUN printf '%s' "Building for TARGETPLATFORM=${TARGETPLATFORM}" \
     && printf '%s' ", TARGETARCH=${TARGETARCH}" \
